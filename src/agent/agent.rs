@@ -1,8 +1,21 @@
 use std::sync::{ Arc, Mutex };
+use nalgebra::SVector;
+use super::utils::History;
 
 pub trait Agent: Send + Sync {
     fn decide(&self, history: &[f32]) -> f32;
     fn learn(&mut self, history: &[f32]);
+}
+
+pub trait LearningAgent<const D: usize>: Agent {
+    fn learning_step(&mut self, history: SVector<f32, D>, actual_output: f32);
+
+    fn learn(&mut self, data: &[f32]) {
+        let history: History<'_, D> = History::new(data);
+        for (input, output) in history {
+            self.learning_step(input, output);
+        }
+    }
 }
 
 pub struct Agents {

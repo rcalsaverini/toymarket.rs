@@ -1,5 +1,7 @@
 use crate::agent::agent::Agent;
 use nalgebra::SVector;
+use super::agent::LearningAgent;
+use super::utils::history::take_history;
 
 #[derive(Clone)]
 pub struct PerceptronAgent<const D: usize> {
@@ -8,22 +10,22 @@ pub struct PerceptronAgent<const D: usize> {
 }
 
 impl<const D: usize> PerceptronAgent<D> {
-    fn take_history(history: &[f32]) -> SVector<f32, D> {
-        let mut data = [0.0; D];
-        for (i, &value) in history.iter().rev().take(D).enumerate() {
-            data[D - 1 - i] = value;
-        }
-        SVector::from_row_slice(&data)
-    }
-
     pub fn new(lambda: f32) -> Self {
         Self { weights: SVector::from_element(0.0), lambda }
     }
 }
 
+impl<const D: usize> LearningAgent<D> for PerceptronAgent<D> {
+    fn learning_step(&mut self, history: SVector<f32, D>, actual_output: f32) {
+        let predicted_output = self.weights.dot(&history);
+        let error = actual_output - predicted_output;
+        self.weights += self.lambda * error * history;
+    }
+}
+
 impl<const D: usize> Agent for PerceptronAgent<D> {
     fn decide(&self, history: &[f32]) -> f32 {
-        let input = PerceptronAgent::take_history(history);
+        let input = take_history(history);
         let dot = self.weights.dot(&input);
         if dot == 0.0 {
             crate::agent::stupid::StupidAgent.decide(history)
@@ -34,11 +36,7 @@ impl<const D: usize> Agent for PerceptronAgent<D> {
         }
     }
 
-    fn learn(&mut self, history: &[f32]) {
-        let input = PerceptronAgent::take_history(&history[..history.len() - 1]);
-        let actual_output = history[history.len() - 1];
-        let prediction = self.weights.dot(&input).signum();
-        let error = actual_output - prediction;
-        self.weights += self.lambda * error * input;
+    fn learn(&mut self, _history: &[f32]) {
+        // Do nothing
     }
 }
